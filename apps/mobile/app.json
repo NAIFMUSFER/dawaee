@@ -55,7 +55,7 @@
         "android.permission.USE_EXACT_ALARM",
         "android.permission.RECORD_AUDIO"
       ],
-      "versionCode": 7,
+      "versionCode": 9,
       "googleServicesFile": "./google-services.json"
     },
     "web": {
