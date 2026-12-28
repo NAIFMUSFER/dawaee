@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Keyboard } from 'react-native';
+import { Keyboard, Platform } from 'react-native';
 import { router } from 'expo-router';
 import { Banner, Button, Field, Txt } from '@/components/ui';
 import { AuthScreen } from '@/components/AuthScreen';
@@ -14,6 +14,9 @@ import { phoneVerificationSupported } from '@/security/phone-proof';
 import { phoneForProof } from '@/security/phone-number';
 import { PhoneVerification } from '@/components/PhoneVerification';
 import { clearRegistrationPhone, saveRegistrationPhone } from '@/storage/registration-phone';
+
+// Android collects a number only when the user chooses to link one in Settings.
+const collectPhone = Platform.OS !== 'android' && phoneVerificationSupported;
 
 export default function SignUpScreen() {
   const { t } = useI18n();
@@ -37,7 +40,7 @@ export default function SignUpScreen() {
   useEffect(() => { if (phoneStep && (!signedIn || user?.id !== phoneStep)) { setPhoneStep(null); setPassword(''); } }, [phoneStep, signedIn, user?.id]);
   useEffect(() => { if (!challenge) return; const timer = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(timer); }, [challenge]);
   const ready = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) && displayName.trim().length > 0
-    && password.length >= 10 && (!phoneVerificationSupported || Boolean(phoneForProof(phone)));
+    && password.length >= 10 && (!collectPhone || Boolean(phoneForProof(phone)));
   const run = async (complete: boolean) => {
     if (action.current || busy) return;
     const controller = new AbortController(); action.current = controller;
@@ -53,11 +56,11 @@ export default function SignUpScreen() {
         const tokens = await api.anonymous.post<{ accessToken: string; refreshToken: string; userId: string }>('/v1/auth/registration-code/complete',
           { email: typed, locale: preferences.locale, challenge, code, displayName: displayName.trim(), password, deviceId });
         if (!current()) return;
-        if (phoneVerificationSupported) await saveRegistrationPhone(typed, phoneForProof(phone)!);
+        if (collectPhone) await saveRegistrationPhone(typed, phoneForProof(phone)!);
         if (!current()) return;
         await signInWithTokens(tokens);
         if (!current()) return;
-        if (phoneVerificationSupported) { setPhoneStep(tokens.userId); setCode(''); return; }
+        if (collectPhone) { setPhoneStep(tokens.userId); setCode(''); return; }
         const landing = await landingAfterAuth();
         if (current()) { setPassword(''); setCode(''); router.replace(landing); }
       } else {
@@ -94,7 +97,7 @@ export default function SignUpScreen() {
       <Field label={t('auth.displayName')} value={displayName} onChangeText={setDisplayName} maxLength={120} editable={!busy} />
       <Field label={t('emailAccount.email')} value={email} onChangeText={setEmail} keyboardType="email-address" autoComplete="email" autoCapitalize="none" autoCorrect={false} maxLength={320} editable={!busy} />
       <Field label={t('auth.password')} value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" autoCapitalize="none" autoCorrect={false} maxLength={200} hint={t('auth.passwordHint', { min: '10' })} editable={!busy} />
-      {phoneVerificationSupported ? <Field label={t('invite.phone')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" maxLength={20} editable={!busy} hint={t('auth.registrationPhoneHint')} /> : null}
+      {collectPhone ? <Field label={t('invite.phone')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" maxLength={20} editable={!busy} hint={t('auth.registrationPhoneHint')} /> : null}
       <Button label={t('auth.sendEmailCode')} onPress={() => void run(false)} loading={busy} disabled={!ready} size="large" />
       <GoogleAuthButton disabled={busy} onBusyChange={setBusy} />
       <AppleAuthButton disabled={busy} onBusyChange={setBusy} />

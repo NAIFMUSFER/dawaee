@@ -71,7 +71,7 @@ export default function InviteCaregiverScreen() {
 }
 
 function InviteCaregiverProfileScreen() {
-  const { t, formatNumber } = useI18n();
+  const { t, formatNumber, locale } = useI18n();
   const theme = useTheme();
   const { activeProfile, setOffline } = useApp();
   const { capture } = useRequestScope();
@@ -280,7 +280,11 @@ function InviteCaregiverProfileScreen() {
           value={phone}
           onChangeText={(v) => { setPhone(v); if (v.includes('@')) setChannel('link'); setFieldError((e) => ({ ...e, phone: undefined })); }}
           keyboardType="email-address" autoCapitalize="none" autoCorrect={false}
-          hint={t(emailOnly ? 'invite.webEmailHint' : 'invite.recipientHint')}
+          hint={Platform.OS === 'android'
+            ? (locale === 'ar'
+              ? 'للدعوة برابط أو رمز QR استخدم بريد المرافق الموثّق، من دون رقم جوال. الدعوات بالرقم تتطلب توثيق رقم سعودي.'
+              : 'Use the caregiver’s verified email for a link or QR invitation without a phone. Phone invitations require a verified Saudi number.')
+            : t(emailOnly ? 'invite.webEmailHint' : 'invite.recipientHint')}
           error={fieldError.phone ?? null}
           maxLength={320}
         />

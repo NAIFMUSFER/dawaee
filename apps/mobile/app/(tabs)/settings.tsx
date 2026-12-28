@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Badge, Banner, Button, Card, Divider, Row, SafetyNote, Screen, SectionTitle, Txt } from '@/components/ui';
@@ -33,7 +33,7 @@ interface SettingsRow {
 }
 
 export default function SettingsScreen() {
-  const { t, isRtl, bidi } = useI18n();
+  const { t, isRtl, bidi, locale } = useI18n();
   const theme = useTheme();
   const {
     user, preferences, profiles, activeProfile, setActiveProfile,
@@ -129,7 +129,9 @@ export default function SettingsScreen() {
   const familyRows: SettingsRow[] = [
     {
       key: 'phone-verification',
-      label: t('phoneVerification.title'),
+      label: Platform.OS === 'android' && !user?.phoneE164
+        ? (locale === 'ar' ? 'إضافة رقم الجوال (اختياري)' : 'Add phone number (optional)')
+        : t('phoneVerification.title'),
       hint: t('phoneVerification.body'),
       essential: true,
       onPress: () => router.push('/settings/phone-verification'),

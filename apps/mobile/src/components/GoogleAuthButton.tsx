@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Keyboard } from 'react-native';
+import { Keyboard, Platform } from 'react-native';
 import { router } from 'expo-router';
 import { Banner, Button } from './ui';
 import { api, ApiError, getDeviceId } from '@/api/client';
@@ -30,7 +30,7 @@ export function GoogleAuthButton({ disabled = false, onBusyChange }: { disabled?
       const tokens = await api.anonymous.post<{accessToken:string;refreshToken:string;isNewUser:boolean}>('/v1/auth/google', { idToken, deviceId, locale: preferences.locale });
       if (!mounted.current) return;
       await signInWithTokens(tokens);
-      if (tokens.isNewUser) {
+      if (Platform.OS !== 'android' && tokens.isNewUser) {
         router.replace('/settings/phone-verification?source=google');
       } else {
         const landing = await landingAfterAuth();

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Platform } from 'react-native';
 import { Banner, Button, Card, Field, Loading, Txt } from '@/components/ui';
 import { useI18n } from '@/i18n';
 import { api, ApiError } from '@/api/client';
@@ -12,9 +13,13 @@ import { phoneProofErrorKey } from '@/security/phone-proof-errors';
 export function PhoneVerification({ onVerified, initialPhone = '', initialPassword = '', googleAccount = false }: {
   onVerified?: () => void; initialPhone?: string; initialPassword?: string; googleAccount?: boolean;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { user, refreshProfiles } = useApp();
-  const passwordlessAccount = googleAccount || user?.appleAccount === true;
+  // The API still validates the user's linked identity and fresh SMS proof.
+  // A Google user returning through Settings has no registration password.
+  const [useGoogle, setUseGoogle] = useState(false);
+  const canChooseGoogle = Platform.OS === 'android' && !googleAccount && !user?.appleAccount;
+  const passwordlessAccount = googleAccount || user?.appleAccount === true || (canChooseGoogle && useGoogle);
   const { begin, capture } = useRequestScope(user?.id ?? '');
   const [newPhone, setNewPhone] = useState(initialPhone);
   const [password, setPassword] = useState(initialPassword);
@@ -106,8 +111,16 @@ export function PhoneVerification({ onVerified, initialPhone = '', initialPasswo
     {error ? <Banner tone="warning" title={error} /> : null}
     {!loaded ? <Button label={t('common.retry')} onPress={() => void load()} /> : !phone && !phoneVerificationSupported ?
       <Txt>{t('phoneVerification.androidRequired')}</Txt> : !phone ? <>
-      <Txt>{t('phoneVerification.noPhone')}</Txt>
+      {Platform.OS === 'android' ? <Txt>{locale === 'ar'
+        ? 'إضافة الرقم اختيارية. رسائل التحقق متاحة للأرقام السعودية فقط. لدعوات العائلة يمكنك استخدام البريد الموثّق.'
+        : 'Adding a number is optional. SMS verification is available for Saudi numbers only. You can use your verified email for family invitations.'}</Txt>
+        : <Txt>{t('phoneVerification.noPhone')}</Txt>}
       <Field label={t('invite.phone')} value={newPhone} onChangeText={setNewPhone} keyboardType="phone-pad" maxLength={20} editable={!busy && !sent} />
+      {canChooseGoogle && !sent && !reusePassword ? <Button tone="secondary" disabled={busy}
+        label={useGoogle
+          ? (locale === 'ar' ? 'استخدام كلمة مرور تداوي' : 'Use my Tadawee password')
+          : (locale === 'ar' ? 'سجّلت الدخول بحساب Google' : 'I signed in with Google')}
+        onPress={() => { setPassword(''); setError(null); setUseGoogle(!useGoogle); }} /> : null}
       {!passwordlessAccount && !reusePassword ? <Field label={t('auth.password')} value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" editable={!busy && !sent} /> : null}
       {sent ? <>
         <Field label={t('phoneVerification.code')} value={code} onChangeText={setCode}

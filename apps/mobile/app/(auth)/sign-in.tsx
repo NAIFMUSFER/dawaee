@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Banner, Button, Field, Screen, Txt } from '@/components/ui';
@@ -77,7 +77,10 @@ export default function SignInScreen() {
       // ever read it back, so they landed on Today and the invitation sat in
       // storage forever — the care circle could not be formed at all.
       if (!current()) return;
-      const draft = phoneVerificationSupported ? await readRegistrationPhone(identifier) : null;
+      // A draft saved by older Android versions must never reopen the SMS gate.
+      if (Platform.OS === 'android') await clearRegistrationPhone(identifier).catch(() => undefined);
+      const draft = Platform.OS !== 'android' && phoneVerificationSupported
+        ? await readRegistrationPhone(identifier) : null;
       if (!current()) return;
       if (draft && account.current) {
         const owner = account.current;
